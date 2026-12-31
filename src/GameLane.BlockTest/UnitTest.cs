@@ -14,6 +14,11 @@ internal static class UnitTest
         Expect("AMD: plain scale", ProcessorTemperature.Decode(400u << 21) == 50);
         Expect("AMD: scale that starts at -49 °C", ProcessorTemperature.Decode((800u << 21) | 0x80000) == 51);
 
+        var games = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"D:\Games\game.exe" };
+        Expect("close: Windows, the game and graphics driver tools are never closed", new[] { Environment.SystemDirectory + @"\notepad.exe", @"d:\games\GAME.exe", @"C:\x\RadeonSoftware.exe", @"C:\Program Files\AMD\CNext\CNext\amdow.exe", Environment.ProcessPath! }.All(p => !AppCloser.CanClose(p, games, false)));
+        Expect("close: launchers stay when the game may need them", AppCloser.CanClose(@"C:\x\steam.exe", games, false) && !AppCloser.CanClose(@"C:\x\steam.exe", games, true));
+        Expect("close: sync and music are usual extras, browsers and unknown apps are not", AppCloser.IsExtra(@"C:\x\OneDrive.exe") && AppCloser.IsExtra(@"C:\x\Spotify.exe") && !AppCloser.IsExtra(@"C:\x\chrome.exe") && !AppCloser.IsExtra(@"C:\x\mywork.exe"));
+
         var session = new Session();
         session.Add(Sample(60, null));
         session.Add(Sample(80, 100));

@@ -45,6 +45,15 @@ Closing the window while game mode is on keeps the program in the tray. Closing 
 
 Choices are saved in `%APPDATA%\GameLane\settings.json`.
 
+## Close apps
+
+The `Close apps` tab closes the apps you tick each time game mode turns on. Nothing is ticked at first. `Tick usual extras` ticks open apps for file sync, music and video, downloads, live wallpapers and updates.
+
+- GameLane sends the same message as a click on the X. If the app then only hides in the tray, Windows asks it to end, as it does before an update. GameLane never ends an app by force, so an app that asks you to save stays open.
+- Apps close before the internet goes off. Turning on can take up to about 15 seconds if an app does not answer.
+- The list leaves out Windows, the programs of the chosen game, graphics driver tools and antivirus. It also leaves out game launchers, except for Valorant, because other games may need theirs.
+- GameLane does not open the apps again afterwards. It runs with admin rights, and the apps would get them too.
+
 ## PC check
 
 The `PC check` tab looks for things that can lower FPS. It only reports. It does not change settings, stop programs or install drivers.

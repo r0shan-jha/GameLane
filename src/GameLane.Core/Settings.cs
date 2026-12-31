@@ -16,6 +16,9 @@ internal sealed class Settings
     /// <summary>Programs added by hand, so that they stay in the list when they are not running.</summary>
     public Dictionary<string, string> Added { get; set; } = [];
 
+    /// <summary>Apps to close when game mode turns on, saved like <see cref="Ticked"/>. Empty until the user ticks some.</summary>
+    public Dictionary<string, string> Close { get; set; } = [];
+
     /// <summary>Off until the user ticks it, because it uses a driver that another program installed.</summary>
     public bool ReadProcessorTemperature { get; set; }
 

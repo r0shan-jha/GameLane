@@ -37,6 +37,25 @@ if (-not $admin) {
 New-Item -ItemType Directory $env:GAMELANE_SETTINGS | Out-Null
 @{ Ticked = @{ $ticked.ToLower() = $ticked }; Added = @{ $blocked.ToLower() = $blocked } } | ConvertTo-Json | Set-Content "$env:GAMELANE_SETTINGS\settings.json" -Encoding ascii
 
+# Three small apps to close: one closes, one asks to save, one hides in the tray.
+$source = @'
+using System; using System.Windows.Forms;
+[assembly: System.Reflection.AssemblyTitle("NAME")]
+static class P { [STAThread] static void Main() {
+  var f = new Form { Text = "NAME", ShowInTaskbar = true, Width = 300, Height = 120 };
+  f.FormClosing += (s, e) => {
+    if (e.CloseReason != CloseReason.UserClosing) return;
+    if ("NAME" == "Test asks") e.Cancel = true;
+    if ("NAME" == "Test tray") { e.Cancel = true; f.Hide(); }
+  };
+  Application.Run(f);
+} }
+'@
+$csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$names = 'Test closes', 'Test asks', 'Test tray', 'Test unticked'
+foreach ($name in $names) { Set-Content "$work\app.cs" $source.Replace('NAME', $name); & $csc /nologo /target:winexe "/out:$work\$name.exe" "$work\app.cs" | Out-Null }
+$testApps = @{}
+
 function Fetch($exe) { (& $exe -s -f --max-time 4 http://www.msftconnecttest.com/connecttest.txt) -match 'Microsoft Connect Test' }
 $exe = "$PSScriptRoot\..\src\GameLane\bin\Debug\net10.0-windows\GameLane.exe"
 $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]
@@ -140,11 +159,25 @@ try {
         Open-Tab 'ProgramsTab'; $row.GetCurrentPattern($toggle).Toggle(); Open-Tab 'BlockedTab'
         Expect 'removing the tick brings the Allow button back' ((Allow-Buttons).Count -eq 1)
     }
-    Open-Tab 'ProgramsTab'
+    foreach ($name in $names) { $testApps[$name] = Start-Process "$work\$name.exe" -PassThru }
+    [void](Wait-For 10 { @($testApps.Values | Where-Object { $_.Refresh(); $_.MainWindowHandle -eq 0 }).Count -eq 0 })
+    Open-Tab 'CloseAppsTab'
+    Expect 'the open apps are listed' (Wait-For 10 { $n = @(Rows | ForEach-Object { $_.Current.Name }); @($names | Where-Object { $n -notcontains $_ }).Count -eq 0 })
+    Say ('apps: ' + ((Rows | ForEach-Object { $_.Current.Name + ' [' + $_.Current.HelpText + ']' }) -join ', '))
+    Expect 'no app is ticked at first' (@(Rows | Where-Object { $_.GetCurrentPattern($toggle).Current.ToggleState -eq 'On' }).Count -eq 0)
+    foreach ($name in $names[0..2]) { (Row $name).GetCurrentPattern($toggle).Toggle() }
+    Expect 'the apps to close are saved' (@((Get-Content "$env:GAMELANE_SETTINGS\settings.json" -Raw | ConvertFrom-Json).Close.PSObject.Properties).Count -eq 3)
+    Shot 'close-apps'
 
+    $clock = [Diagnostics.Stopwatch]::StartNew()
     Click (Find $win 'SwitchButton')
+    Expect 'the result names the app that is still open' (Wait-For 25 { (Texts) -contains 'Closed 2 apps. Still open: Test asks.' })
+    Say ('closing took {0:N1} s: {1}' -f $clock.Elapsed.TotalSeconds, ((Texts | Where-Object { $_ -match 'Closed|Still open' }) -join ' | '))
+    Expect 'the normal app and the tray app closed' ($testApps['Test closes'].HasExited -and $testApps['Test tray'].HasExited)
+    Expect 'the app that asks to save and the unticked app stay open' (-not $testApps['Test asks'].HasExited -and -not $testApps['Test unticked'].HasExited)
+    Shot 'close-apps-done'
     if (-not $admin) {
-        $box = Wait-For 8 { $win.FindFirst($T::Descendants, (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, '#32770')) }
+        $box = Wait-For 20 { $win.FindFirst($T::Descendants, (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, '#32770')) }
         Expect 'without admin rights: an error is shown' ($null -ne $box)
         if ($box) { Say (($box.FindAll($T::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) -join ' | '); $box.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
         Start-Sleep 1
@@ -194,6 +227,7 @@ try {
 catch { Say "FAIL  $_ $($_.ScriptStackTrace)"; $script:failed++ }
 finally {
     if ($app -and -not $app.HasExited) { $app.Kill(); $app.WaitForExit() }
+    foreach ($p in $testApps.Values) { if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } }
     Remove-Item -Recurse -Force $work
 }
 Say "RESULT  $script:failed failed"

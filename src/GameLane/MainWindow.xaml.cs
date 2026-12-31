@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     GameMode? _mode;
     HashSet<string> _gamePrograms = new(StringComparer.OrdinalIgnoreCase);
     bool _busy, _toldAboutTray;
+    string _closeResult = "";
 
     public MainWindow(string settingsFolder, string[]? onlyBlock)
     {
@@ -48,6 +49,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => PcCheckView.UpdateWatching();
         PcCheckView.Checked += count => PcCheckTab.Header = count == 0 ? "PC check" : $"PC check ({count})";
         BlockedView.Allow += AllowBlocked;
+        CloseAppsView.Attach(_settings.Close);
+        CloseAppsView.TickChanged += Save;
 
         _tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         _tray.ContextMenuStrip.Items.Add("Open GameLane", null, (_, _) => ShowFromTray());
@@ -83,8 +86,12 @@ public partial class MainWindow : Window
         try
         {
             var ticked = _settings.Ticked.ToArray();
+            var gamePrograms = await Task.Run(game.FindPrograms);
+            // Before the internet goes off, so that an app can still save its work online.
+            if (_settings.Close.Count > 0) StateInfo.Text = "Closing the apps you ticked...";
+            _closeResult = await CloseAppsView.CloseTicked();
             _mode = await Task.Run(() => GameMode.TurnOn(
-                game.FindPrograms(), _onlyBlock, ticked.SelectMany(t => Programs.Resolve(t.Key, t.Value))));
+                gamePrograms, _onlyBlock, ticked.SelectMany(t => Programs.Resolve(t.Key, t.Value))));
             foreach (var row in _rows) row.WasBlocked = false;
             BlockedView.Clear();
             _timer.Start();
@@ -115,7 +122,7 @@ public partial class MainWindow : Window
         var on = _mode is not null;
         StateText.Text = on ? "Game mode is on" : "Game mode is off";
         StateInfo.Text = on
-            ? "Only the game and ticked programs have internet."
+            ? ("Only the game and ticked programs have internet. " + _closeResult).TrimEnd()
             : "Every program has internet.";
         SwitchButton.Content = on ? "Turn off" : "Turn on";
         SwitchButton.IsEnabled = on || SelectedGame is not null;
@@ -210,6 +217,9 @@ public partial class MainWindow : Window
             {
                 GameInfo.Text = e.Message;
             }
+        // Valorant's launcher is one of its game programs. For other games the launcher is not known.
+        var (programs, keepLaunchers) = (_gamePrograms, SelectedGame?.Path is not null);
+        CloseAppsView.SetGame(path => AppCloser.CanClose(path, programs, keepLaunchers));
         _monitor.GameFiles = _gamePrograms.Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var row in _rows.Where(r => _gamePrograms.Contains(r.Path)).ToList()) _rows.Remove(row);
         if (SelectedGame is not null && _settings.SelectedGame != SelectedGame.Name)

@@ -2,4 +2,22 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ThemeMode="System"
-             ShutdownMode="OnExplicitShutdown" />
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- One ProgramRow, in the Programs tab and the Close apps tab -->
+        <DataTemplate x:Key="ProgramRowTemplate">
+            <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" Padding="8,8" Margin="0,0,16,0"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Status}"
+                      ToolTip="{Binding Path}">
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="12,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+            </CheckBox>
+        </DataTemplate>
+    </Application.Resources>
+</Application>

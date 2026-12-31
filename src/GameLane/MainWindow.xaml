@@ -47,26 +47,12 @@
                 </StackPanel>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl x:Name="ProgramList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" Padding="8,8" Margin="0,0,16,0"
-                                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Status}"
-                                          ToolTip="{Binding Path}">
-                                    <DockPanel>
-                                        <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0"
-                                               RenderOptions.BitmapScalingMode="HighQuality" />
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                </CheckBox>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl x:Name="ProgramList" ItemTemplate="{StaticResource ProgramRowTemplate}" />
                 </ScrollViewer>
                 </DockPanel>
+            </TabItem>
+            <TabItem x:Name="CloseAppsTab" Header="Close apps">
+                <local:CloseAppsPage x:Name="CloseAppsView" Margin="4,16,0,0" />
             </TabItem>
             <TabItem x:Name="PcCheckTab" Header="PC check">
                 <local:PcCheckPage x:Name="PcCheckView" Margin="4,16,0,0" />
