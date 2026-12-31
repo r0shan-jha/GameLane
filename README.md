@@ -4,6 +4,12 @@ GameLane is a Windows program that blocks internet access for everything except 
 
 It is an early version. Valorant is the only tested game.
 
+## Download
+
+[Download GameLane for Windows](https://github.com/r0shan-jha/GameLane/releases/latest), open the setup file and follow the steps. .NET is included. It needs 64-bit Windows 10 version 2004 or later.
+
+The setup is not signed, so Windows may show "Windows protected your PC". To continue, click `More info`, then `Run anyway`.
+
 ## Build
 
 Install the .NET 10 SDK, then run:
@@ -27,8 +33,6 @@ This makes `publish/installer/GameLane-<version>-setup.exe`. The version comes f
 The setup installs GameLane in `Program Files` with .NET included, adds a Start menu entry and offers a desktop shortcut. It needs 64-bit Windows 10 version 2004 or later. Running a newer setup updates the old version and keeps the choices. Setup and uninstall ask you to close GameLane first. Uninstall asks whether to delete the saved choices.
 
 If PawnIO is missing, the setup offers to install it, and the option is ticked. It downloads PawnIO 2.2.0 from its official GitHub release, checks the SHA-256 and runs it. Without internet, GameLane installs without it. Uninstalling GameLane leaves PawnIO, because other programs may use it. PawnIO has its own entry under installed apps.
-
-The setup is not signed, so Windows may warn about an unknown publisher.
 
 ## Use
 
