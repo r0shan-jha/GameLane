@@ -1,0 +1,28 @@
+# Code map
+
+- `README.md` explains how to build, use and test the program.
+- `src/GameLane/` is the window app.
+  - `App.xaml.cs` starts the app once and holds the test settings of debug builds.
+  - `MainWindow.xaml` and `MainWindow.xaml.cs` hold the switch, game picker, tabs, tick list and tray icon.
+  - `PcCheckPage.xaml` and `PcCheckPage.xaml.cs` are the PC check tab.
+  - `LiveMonitor.cs` takes the readings for the tab, the small window, the tray text and the session.
+  - `SmallWindow.xaml` and `SmallWindow.xaml.cs` are the small window that stays on top during a game.
+  - `BlockedPage.xaml` and `BlockedPage.xaml.cs` are the Blocked tab.
+  - `ProgramRow.cs` is one program in the tick list.
+  - `Assets/` holds the off and on icons, made by `tools/make-icons.ps1`.
+- `src/GameLane.Core/` is shared by both programs.
+  - `GameMode.cs` adds and removes the network filters and reads the list of blocked programs.
+  - `Programs.cs` finds running programs and recognizes a program after an update.
+  - `Games.cs` and `Valorant.cs` find the programs that belong to a game.
+  - `PcCheck.cs` holds the 15 checks.
+  - `LiveReadings.cs` measures power, load and busy background programs. It uses `Pdh.cs` for Windows counters, `GpuSensors.cs` for graphics cards, and `Battery.cs`.
+  - `GraphicsCard.cs` finds the main graphics card through Windows and reads its temperature for any vendor.
+  - `Session.cs` keeps the average and highest readings of a session.
+  - `ProcessorTemperature.cs` reads the temperature of an AMD Ryzen or Intel processor through PawnIO. `PawnIO/` holds the signed modules and their licence.
+  - `KnownPrograms.cs` says what common programs do.
+  - `Settings.cs` saves the user's choices.
+  - `NativeMethods.txt` lists the Windows functions that CsWin32 generates bindings for.
+- `src/GameLane.BlockTest/` is the command-line test program. `SelfTest.cs` checks the filters. `UnitTest.cs` checks the sensor formulas and the session record.
+- `installer/GameLane.iss` describes the setup program. `tools/build-installer.ps1` builds it.
+- `tests/installer-test.ps1` installs, updates and removes a test copy.
+- `tests/run-all.ps1` runs the filter checks and `ui-test.ps1`, which drives the real window.

@@ -1,0 +1,79 @@
+<Window x:Class="GameLane.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GameLane"
+        Title="GameLane" Width="560" Height="800" MinWidth="460" MinHeight="520"
+        Icon="Assets/off.ico" WindowStartupLocation="CenterScreen">
+    <Grid Margin="24,16,24,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel>
+            <Button x:Name="AddGameButton" DockPanel.Dock="Right" Content="Add game" Margin="8,0,0,0" Click="AddGame_Click" />
+            <Button x:Name="RemoveGameButton" DockPanel.Dock="Right" Content="Remove" Margin="8,0,0,0" Click="RemoveGame_Click" />
+            <ComboBox x:Name="GamePicker" AutomationProperties.Name="Game" SelectionChanged="GamePicker_SelectionChanged" />
+        </DockPanel>
+        <TextBlock x:Name="GameInfo" Grid.Row="1" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+        <Border Grid.Row="2" Margin="0,16" Padding="20,16" CornerRadius="8"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock x:Name="StateText" FontSize="24" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="StateInfo" Margin="0,4,0,16" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Button x:Name="SwitchButton" HorizontalAlignment="Stretch" Height="48" FontSize="16" FontWeight="SemiBold"
+                        Click="Switch_Click" />
+            </StackPanel>
+        </Border>
+
+        <TabControl x:Name="Tabs" Grid.Row="3" Margin="-4,0,0,0">
+            <TabItem x:Name="ProgramsTab" Header="Programs">
+                <DockPanel Margin="4,16,0,0">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,16,8">
+                    <TextBlock Text="Choose what stays online" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="Ticked programs keep internet. Every other program goes offline in game mode, even if it is not listed." />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0">
+                    <Button x:Name="AddProgramButton" Content="Add program" Click="AddProgram_Click" />
+                    <Button x:Name="RefreshButton" Content="Refresh list" Margin="8,0,0,0" Click="Refresh_Click" />
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl x:Name="ProgramList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" Padding="8,8" Margin="0,0,16,0"
+                                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Status}"
+                                          ToolTip="{Binding Path}">
+                                    <DockPanel>
+                                        <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+            <TabItem x:Name="PcCheckTab" Header="PC check">
+                <local:PcCheckPage x:Name="PcCheckView" Margin="4,16,0,0" />
+            </TabItem>
+            <TabItem x:Name="BlockedTab" Header="Blocked">
+                <local:BlockedPage x:Name="BlockedView" Margin="4,16,0,0" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
