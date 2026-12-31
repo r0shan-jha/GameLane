@@ -5,7 +5,8 @@
         <StackPanel DockPanel.Dock="Top" Margin="0,0,16,8">
             <TextBlock Text="Choose what closes" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="Ticked apps close each time you turn on game mode. An app that asks you to save stays open. GameLane does not open them again." />
+                       Text="Ticked apps close each time you turn on game mode. An app that asks you to save stays open." />
+            <CheckBox x:Name="ReopenBox" Content="Open them again when game mode turns off" Margin="0,6,0,0" Checked="Reopen_Changed" Unchecked="Reopen_Changed" />
             <TextBlock x:Name="Result" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0">

@@ -42,6 +42,8 @@ $source = @'
 using System; using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("NAME")]
 static class P { [STAThread] static void Main() {
+  var me = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent());
+  System.IO.File.AppendAllText(Application.ExecutablePath + ".log", "admin: " + me.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator) + "\r\n");
   var f = new Form { Text = "NAME", ShowInTaskbar = true, Width = 300, Height = 120 };
   f.FormClosing += (s, e) => {
     if (e.CloseReason != CloseReason.UserClosing) return;
@@ -55,6 +57,14 @@ $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $names = 'Test closes', 'Test asks', 'Test tray', 'Test unticked'
 foreach ($name in $names) { Set-Content "$work\app.cs" $source.Replace('NAME', $name); & $csc /nologo /target:winexe "/out:$work\$name.exe" "$work\app.cs" | Out-Null }
 $testApps = @{}
+
+function Test-Apps($name) { @(Get-Process $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$work\*" }) }
+function Expect-Reopened($when) {
+    Expect "${when}: the closed apps open again" (Wait-For 10 { (Test-Apps 'Test closes').Count -eq 1 -and (Test-Apps 'Test tray').Count -eq 1 })
+    Expect "${when}: apps that stayed open do not open twice" ((Test-Apps 'Test asks').Count -eq 1 -and (Test-Apps 'Test unticked').Count -eq 1)
+    Start-Sleep 1
+    Expect "${when}: the opened apps have no admin rights" (@('Test closes', 'Test tray' | Where-Object { (Get-Content "$work\$_.exe.log")[-1] -ne 'admin: False' }).Count -eq 0)
+}
 
 function Fetch($exe) { (& $exe -s -f --max-time 4 http://www.msftconnecttest.com/connecttest.txt) -match 'Microsoft Connect Test' }
 $exe = "$PSScriptRoot\..\src\GameLane\bin\Debug\net10.0-windows\GameLane.exe"
@@ -164,7 +174,8 @@ try {
     Open-Tab 'CloseAppsTab'
     Expect 'the open apps are listed' (Wait-For 10 { $n = @(Rows | ForEach-Object { $_.Current.Name }); @($names | Where-Object { $n -notcontains $_ }).Count -eq 0 })
     Say ('apps: ' + ((Rows | ForEach-Object { $_.Current.Name + ' [' + $_.Current.HelpText + ']' }) -join ', '))
-    Expect 'no app is ticked at first' (@(Rows | Where-Object { $_.GetCurrentPattern($toggle).Current.ToggleState -eq 'On' }).Count -eq 0)
+    Expect 'no app is ticked at first' (@(Rows | Where-Object { $_.Current.AutomationId -ne 'ReopenBox' -and $_.GetCurrentPattern($toggle).Current.ToggleState -eq 'On' }).Count -eq 0)
+    Expect 'opening them again is on at first' ((Find $win 'ReopenBox').GetCurrentPattern($toggle).Current.ToggleState -eq 'On')
     foreach ($name in $names[0..2]) { (Row $name).GetCurrentPattern($toggle).Toggle() }
     Expect 'the apps to close are saved' (@((Get-Content "$env:GAMELANE_SETTINGS\settings.json" -Raw | ConvertFrom-Json).Close.PSObject.Properties).Count -eq 3)
     Shot 'close-apps'
@@ -182,6 +193,17 @@ try {
         if ($box) { Say (($box.FindAll($T::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) -join ' | '); $box.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
         Start-Sleep 1
         Expect 'without admin rights: game mode stays off' ((State) -eq 'Game mode is off')
+        Expect-Reopened 'after a failed start'
+        Expect 'the result says so' (Wait-For 5 { (Texts) -contains 'Opened 2 apps again.' })
+        Expect 'the list shows them as open' (Wait-For 8 { (Row 'Test closes').Current.HelpText -match 'MB$' -and (Row 'Test tray').Current.HelpText -match 'MB$' })
+        Shot 'close-apps-reopened'
+        (Find $win 'ReopenBox').GetCurrentPattern($toggle).Toggle()
+        Expect 'the choice to keep them closed is saved' (-not (Get-Content "$env:GAMELANE_SETTINGS\settings.json" -Raw | ConvertFrom-Json).ReopenClosed)
+        Click (Find $win 'SwitchButton')
+        $box = Wait-For 25 { $win.FindFirst($T::Descendants, (New-Object System.Windows.Automation.PropertyCondition $A::ClassNameProperty, '#32770')) }
+        if ($box) { $box.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
+        Start-Sleep 3
+        Expect 'unticked: the closed apps stay closed' ($box -and (Test-Apps 'Test closes').Count -eq 0 -and (Test-Apps 'Test tray').Count -eq 0)
     }
     else {
         Expect 'the button turns game mode on' (Wait-For 8 { (State) -eq 'Game mode is on' })
@@ -212,6 +234,7 @@ try {
         $script:win = $A::FromHandle($app.MainWindowHandle)
         Click (Find $win 'SwitchButton')
         Expect 'the button turns game mode off' (Wait-For 5 { (State) -eq 'Game mode is off' })
+        Expect-Reopened 'off again'
         Expect 'off again: the small window closes' (Wait-For 3 { -not (Small-Window) })
         Expect 'off again: internet is back' (Wait-For 6 { Fetch $blocked })
         Click (Find $win 'SwitchButton'); [void](Wait-For 8 { (State) -eq 'Game mode is on' })
@@ -227,7 +250,7 @@ try {
 catch { Say "FAIL  $_ $($_.ScriptStackTrace)"; $script:failed++ }
 finally {
     if ($app -and -not $app.HasExited) { $app.Kill(); $app.WaitForExit() }
-    foreach ($p in $testApps.Values) { if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } }
+    foreach ($name in $names) { foreach ($p in Test-Apps $name) { $p.Kill(); [void]$p.WaitForExit(5000) } }
     Remove-Item -Recurse -Force $work
 }
 Say "RESULT  $script:failed failed"

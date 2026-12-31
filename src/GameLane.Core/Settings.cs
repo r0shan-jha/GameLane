@@ -19,6 +19,9 @@ internal sealed class Settings
     /// <summary>Apps to close when game mode turns on, saved like <see cref="Ticked"/>. Empty until the user ticks some.</summary>
     public Dictionary<string, string> Close { get; set; } = [];
 
+    /// <summary>Whether the apps that GameLane closed open again when game mode turns off.</summary>
+    public bool ReopenClosed { get; set; } = true;
+
     /// <summary>Off until the user ticks it, because it uses a driver that another program installed.</summary>
     public bool ReadProcessorTemperature { get; set; }
 

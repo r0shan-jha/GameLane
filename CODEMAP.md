@@ -16,6 +16,7 @@
   - `Programs.cs` finds running programs and recognizes a program after an update.
   - `Games.cs` and `Valorant.cs` find the programs that belong to a game.
   - `AppCloser.cs` finds open apps and asks them to close.
+  - `AppOpener.cs` opens the closed apps again without admin rights.
   - `PcCheck.cs` holds the 15 checks.
   - `LiveReadings.cs` measures power, load and busy background programs. It uses `Pdh.cs` for Windows counters, `GpuSensors.cs` for graphics cards, and `Battery.cs`.
   - `GraphicsCard.cs` finds the main graphics card through Windows and reads its temperature for any vendor.

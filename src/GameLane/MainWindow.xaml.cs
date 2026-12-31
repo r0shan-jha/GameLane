@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     HashSet<string> _gamePrograms = new(StringComparer.OrdinalIgnoreCase);
     bool _busy, _toldAboutTray;
     string _closeResult = "";
+    Task _reopening = Task.CompletedTask;
 
     public MainWindow(string settingsFolder, string[]? onlyBlock)
     {
@@ -49,8 +50,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => PcCheckView.UpdateWatching();
         PcCheckView.Checked += count => PcCheckTab.Header = count == 0 ? "PC check" : $"PC check ({count})";
         BlockedView.Allow += AllowBlocked;
-        CloseAppsView.Attach(_settings.Close);
-        CloseAppsView.TickChanged += Save;
+        CloseAppsView.Attach(_settings);
+        CloseAppsView.ChoiceChanged += Save;
 
         _tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         _tray.ContextMenuStrip.Items.Add("Open GameLane", null, (_, _) => ShowFromTray());
@@ -85,6 +86,7 @@ public partial class MainWindow : Window
         SwitchButton.IsEnabled = false;
         try
         {
+            await _reopening; // apps from the last session may still be opening
             var ticked = _settings.Ticked.ToArray();
             var gamePrograms = await Task.Run(game.FindPrograms);
             // Before the internet goes off, so that an app can still save its work online.
@@ -104,6 +106,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (_mode is null) _reopening = CloseAppsView.Reopen();
             _busy = false;
             ShowState();
         }
@@ -115,6 +118,7 @@ public partial class MainWindow : Window
         _mode?.Dispose();
         _mode = null;
         ShowState();
+        _reopening = CloseAppsView.Reopen(); // the internet is back, so the apps can connect
     }
 
     void ShowState()
@@ -391,9 +395,15 @@ public partial class MainWindow : Window
         _tray.ShowBalloonTip(5000, "Game mode is still on", "Click the tray icon to open GameLane and turn it off.", Forms.ToolTipIcon.Info);
     }
 
-    void Quit()
+    async void Quit()
     {
-        TurnOff();
+        if (_mode is not null)
+        {
+            Hide();
+            TurnOff();
+            _tray.Visible = false;
+            await Task.WhenAny(_reopening, Task.Delay(TimeSpan.FromSeconds(10)));
+        }
         _tray.Dispose();
         Application.Current.Shutdown();
     }

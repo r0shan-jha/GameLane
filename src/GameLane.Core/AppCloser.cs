@@ -43,15 +43,28 @@ internal static class AppCloser
     }
 
     /// <summary>Asks the apps with these keys to close, all at the same time.</summary>
-    /// <returns>The keys of the apps that closed and of the apps that are still open.</returns>
-    public static (List<string> Closed, List<string> Open) Close(IEnumerable<string> keys, Func<string, bool> canClose)
+    /// <returns>The apps that closed, and the keys of the apps that are still open.</returns>
+    public static (List<ClosedApp> Closed, List<string> Open) Close(IEnumerable<string> keys, Func<string, bool> canClose)
     {
         var wanted = keys.ToHashSet();
-        var apps = MyProcesses(canClose).Where(p => wanted.Contains(p.Key)).GroupBy(p => p.Key, p => p.Id).ToList();
+        var apps = MyProcesses(canClose).Where(p => wanted.Contains(p.Key)).GroupBy(p => p.Key).ToList();
         // Each app needs its own thread, because Windows waits for an app that is slow to answer.
-        var done = apps.Select(app => Task.Factory.StartNew(() => (app.Key, Closed: CloseApp([.. app])), TaskCreationOptions.LongRunning)).ToArray();
+        var done = apps.Select(app => Task.Factory.StartNew(() =>
+        {
+            var ids = app.Select(p => p.Id).ToHashSet();
+            var closed = new ClosedApp(app.Key, app.First().Path, StoreId(ids)); // the id is gone once the app has closed
+            return (App: closed, Closed: CloseApp(ids));
+        }, TaskCreationOptions.LongRunning)).ToArray();
         Task.WaitAll(done);
-        return (done.Where(d => d.Result.Closed).Select(d => d.Result.Key).ToList(), done.Where(d => !d.Result.Closed).Select(d => d.Result.Key).ToList());
+        return (done.Where(d => d.Result.Closed).Select(d => d.Result.App).ToList(), done.Where(d => !d.Result.Closed).Select(d => d.Result.App.Key).ToList());
+    }
+
+    static string? StoreId(IEnumerable<int> ids)
+    {
+        foreach (var process in ids.Select(Open).OfType<Process>())
+            using (process)
+                if (AppOpener.StoreId(process) is { } id) return id;
+        return null;
     }
 
     static bool CloseApp(HashSet<int> ids)

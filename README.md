@@ -56,7 +56,8 @@ The `Close apps` tab closes the apps you tick each time game mode turns on. Noth
 - GameLane sends the same message as a click on the X. If the app then only hides in the tray, Windows asks it to end, as it does before an update. GameLane never ends an app by force, so an app that asks you to save stays open.
 - Apps close before the internet goes off. Turning on can take up to about 15 seconds if an app does not answer.
 - The list leaves out Windows, the programs of the chosen game, graphics driver tools and antivirus. It also leaves out game launchers, except for Valorant, because other games may need theirs.
-- GameLane does not open the apps again afterwards. It runs with admin rights, and the apps would get them too.
+- The apps open again when game mode turns off, or if it cannot turn on. Untick `Open them again when game mode turns off` to stop that. GameLane opens only apps that it closed itself.
+- Apps open minimized if they support that, and without admin rights. They do not get back their open documents or special start options. If GameLane crashes or the PC restarts during game mode, they stay closed.
 
 ## PC check
 
